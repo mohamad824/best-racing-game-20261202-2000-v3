@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tropic Kart Clash — 16 racers, 6 circuits, items, drift boost, championship cup</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1c2c; font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; color: #fff; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel { background: rgba(8, 24, 38, 0.78); border: 2px solid rgba(255, 209, 102, 0.85); border-radius: 12px; box-shadow: 0 4px 18px rgba(0,0,0,0.45); }
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; display: none; }
+  #tower { position: absolute; left: 14px; top: 14px; width: 218px; padding: 8px 10px; }
+  #tower h3 { margin: 0 0 6px 0; font-size: 13px; letter-spacing: 1.5px; color: #ffd166; }
+  .trow { display: flex; justify-content: space-between; font-size: 12.5px; line-height: 1.5; padding: 0 4px; border-radius: 4px; }
+  .trow.me { background: rgba(255, 209, 102, 0.28); font-weight: bold; color: #ffe9b0; }
+  .trow .gap { color: #9fd8ef; font-variant-numeric: tabular-nums; }
+  #raceinfo { position: absolute; right: 14px; top: 14px; padding: 8px 14px; text-align: right; min-width: 190px; }
+  #lapline { font-size: 24px; font-weight: bold; color: #ffd166; }
+  #racetime { font-size: 15px; font-variant-numeric: tabular-nums; }
+  #laptimes { font-size: 12.5px; color: #cfeefc; font-variant-numeric: tabular-nums; }
+  #split { font-size: 14px; font-weight: bold; min-height: 18px; }
+  #posbig { position: absolute; left: 14px; bottom: 14px; padding: 6px 16px; font-size: 40px; font-weight: bold; color: #ffd166; }
+  #posbig small { font-size: 18px; color: #cfeefc; }
+  #speedo { position: absolute; right: 14px; bottom: 14px; padding: 8px 16px; text-align: right; min-width: 210px; }
+  #speednum { font-size: 42px; font-weight: bold; line-height: 1; font-variant-numeric: tabular-nums; }
+  #speednum small { font-size: 16px; color: #9fd8ef; }
+  .barwrap { height: 10px; background: rgba(255,255,255,0.15); border-radius: 5px; margin-top: 5px; overflow: hidden; }
+  .barfill { height: 100%; width: 0%; border-radius: 5px; }
+  #speedfill { background: linear-gradient(90deg, #06d6a0, #ffd166, #ef476f); }
+  #driftwrap { margin-top: 7px; font-size: 11px; letter-spacing: 1px; color: #cfeefc; text-align: left; }
+  #driftfill { background: #4cc9f0; }
+  #minimap { position: absolute; right: 14px; bottom: 150px; width: 190px; height: 150px; padding: 4px; }
+  #minimap canvas { width: 100%; height: 100%; }
+  #itemslot { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 8px 18px; text-align: center; min-width: 170px; }
+  #itemname { font-size: 19px; font-weight: bold; letter-spacing: 1px; }
+  #itemhint { font-size: 11px; color: #cfeefc; }
+  #draft { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); padding: 4px 14px; font-size: 14px; font-weight: bold; color: #7bf1a8; display: none; }
+  #banner { position: absolute; left: 50%; top: 26%; transform: translate(-50%, -50%); font-size: 64px; font-weight: bold; color: #ffd166; text-shadow: 0 4px 0 #b25f00, 0 8px 24px rgba(0,0,0,0.6); letter-spacing: 2px; text-align: center; }
+  #subbanner { position: absolute; left: 50%; top: 36%; transform: translate(-50%, -50%); font-size: 22px; font-weight: bold; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,0.7); text-align: center; }
+  #tracktag { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); padding: 5px 16px; font-size: 15px; font-weight: bold; letter-spacing: 1px; }
+  /* ---------- Screens ---------- */
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; pointer-events: auto; }
+  .screen.on { display: flex; }
+  #titleScreen { justify-content: flex-start; padding-top: 7vh; background: linear-gradient(rgba(4,20,34,0.25), rgba(4,20,34,0.55)); }
+  #gametitle { font-size: 72px; font-weight: bold; letter-spacing: 3px; color: #ffd166; text-shadow: 0 4px 0 #b25f00, 0 10px 30px rgba(0,0,0,0.65); margin: 0; }
+  #gamesub { font-size: 21px; font-weight: bold; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.8); margin: 8px 0 26px 0; letter-spacing: 1px; }
+  .menubtn { pointer-events: auto; cursor: pointer; margin: 6px; padding: 13px 34px; font-size: 20px; font-weight: bold; letter-spacing: 1px; color: #123; background: linear-gradient(#ffe29a, #ffd166); border: 3px solid #b25f00; border-radius: 12px; box-shadow: 0 4px 0 #b25f00; }
+  .menubtn:hover { filter: brightness(1.08); }
+  .menubtn.alt { background: linear-gradient(#bdeffc, #7fd4f7); border-color: #16697a; box-shadow: 0 4px 0 #16697a; }
+  #controls { margin-top: 22px; padding: 10px 22px; font-size: 14.5px; line-height: 1.65; text-align: center; }
+  .screentitle { font-size: 40px; font-weight: bold; color: #ffd166; text-shadow: 0 3px 0 #b25f00, 0 6px 18px rgba(0,0,0,0.6); margin: 0 0 4px 0; letter-spacing: 2px; }
+  .screensub { font-size: 16px; color: #eaf7ff; text-shadow: 0 1px 6px rgba(0,0,0,0.8); margin: 0 0 14px 0; }
+  #garageScreen, #trackScreen, #resultsScreen, #standingsScreen { background: linear-gradient(rgba(4,20,34,0.45), rgba(4,20,34,0.72)); padding: 18px; box-sizing: border-box; }
+  #resultsScreen, #standingsScreen { align-items: flex-end; padding-right: 42px; background: linear-gradient(90deg, rgba(4,20,34,0.05), rgba(4,20,34,0.55)); }
+  #kartgrid { display: grid; grid-template-columns: repeat(4, 250px); gap: 12px; }
+  .kartcard { pointer-events: auto; cursor: pointer; padding: 10px 12px; }
+  .kartcard.sel { outline: 3px solid #7bf1a8; }
+  .kartcard h4 { margin: 0 0 2px 0; font-size: 16.5px; color: #ffd166; }
+  .kartcard .driver { font-size: 12.5px; color: #cfeefc; margin-bottom: 6px; }
+  .statrow { display: flex; align-items: center; font-size: 11px; margin: 2.5px 0; }
+  .statrow span { width: 62px; letter-spacing: 0.5px; }
+  .statbar { flex: 1; height: 8px; background: rgba(255,255,255,0.14); border-radius: 4px; overflow: hidden; }
+  .statfill { height: 100%; background: linear-gradient(90deg, #06d6a0, #ffd166); }
+  .swatches { display: flex; gap: 6px; margin-top: 8px; align-items: center; font-size: 12px; }
+  .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.7); cursor: pointer; pointer-events: auto; }
+  .swatch.sel { border-color: #7bf1a8; transform: scale(1.18); }
+  #circuitstrip { display: flex; gap: 10px; margin-top: 14px; }
+  .circuitchip { padding: 7px 10px; width: 168px; text-align: center; }
+  .circuitchip h5 { margin: 0; font-size: 13.5px; color: #ffd166; }
+  .circuitchip p { margin: 3px 0 0 0; font-size: 11.5px; color: #cfeefc; line-height: 1.45; }
+  .circuitchip canvas { width: 120px; height: 62px; }
+  #trackgrid { display: grid; grid-template-columns: repeat(3, 330px); gap: 14px; }
+  .trackcard { pointer-events: auto; cursor: pointer; padding: 12px 16px; }
+  .trackcard.sel { outline: 3px solid #7bf1a8; }
+  .trackcard h4 { margin: 0; font-size: 19px; color: #ffd166; }
+  .trackcard p { margin: 4px 0; font-size: 13.5px; color: #eaf7ff; line-height: 1.5; }
+  .trackcard canvas { width: 280px; height: 110px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 9px; background: rgba(255,209,102,0.25); border: 1px solid #ffd166; font-size: 11px; margin-right: 5px; }
+  table.results { border-collapse: collapse; font-size: 15px; min-width: 560px; }
+  table.results th { color: #ffd166; text-align: left; padding: 5px 10px; border-bottom: 2px solid rgba(255,209,102,0.7); letter-spacing: 0.5px; }
+  table.results td { padding: 4px 10px; border-bottom: 1px solid rgba(255,255,255,0.14); font-variant-numeric: tabular-nums; }
+  table.results tr.me td { background: rgba(255,209,102,0.25); font-weight: bold; }
+  .btnrow { margin-top: 16px; display: flex; gap: 8px; }
+  #podiumlabel { font-size: 30px; font-weight: bold; color: #ffd166; text-shadow: 0 3px 0 #b25f00, 0 6px 18px rgba(0,0,0,0.6); margin-bottom: 8px; }
+  #statusline { position: fixed; left: 8px; bottom: 6px; font-size: 11px; color: rgba(255,255,255,0.55); pointer-events: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud">
+  <div id="tower" class="panel"><h3>POSITIONS · 16 RACERS</h3><div id="towerrows"></div></div>
+  <div id="raceinfo" class="panel">
+    <div id="lapline">LAP 1/3</div>
+    <div id="racetime">0:00.0</div>
+    <div id="laptimes">LAP --:--.- · BEST --:--.-</div>
+    <div id="split"></div>
+  </div>
+  <div id="tracktag" class="panel">CANOPY RUSH</div>
+  <div id="posbig" class="panel">P16<small>/16</small></div>
+  <div id="minimap" class="panel"><canvas id="minimapcanvas" width="380" height="300"></canvas></div>
+  <div id="speedo" class="panel">
+    <div id="speednum">0<small> km/h</small></div>
+    <div class="barwrap"><div id="speedfill" class="barfill"></div></div>
+    <div id="driftwrap">DRIFT BOOST<div class="barwrap"><div id="driftfill" class="barfill"></div></div></div>
+  </div>
+  <div id="draft" class="panel">SLIPSTREAM!</div>
+  <div id="itemslot" class="panel"><div id="itemname">—</div><div id="itemhint">drive through a crate</div></div>
+  <div id="banner"></div>
+  <div id="subbanner"></div>
+</div>
+
+<div id="titleScreen" class="screen on">
+  <h1 id="gametitle">TROPIC KART CLASH</h1>
+  <p id="gamesub">16 racers · 6 circuits · items · 3-tier drift boost · championship cup</p>
+  <div>
+    <button class="menubtn" id="btnQuick">QUICK RACE</button>
+    <button class="menubtn" id="btnCup">CHAMPIONSHIP CUP</button>
+  </div>
+  <div>
+    <button class="menubtn alt" id="btnGarage">GARAGE · 8 KARTS</button>
+    <button class="menubtn alt" id="btnTracks">CIRCUITS · 6 TRACKS</button>
+  </div>
+  <div id="controls" class="panel">
+    <b>Drive:</b> W A S D / arrows &nbsp;·&nbsp; <b>Drift:</b> hold SHIFT while steering, release for boost &nbsp;·&nbsp; <b>Item:</b> SPACE<br>
+    Brake before tight corners, draft rivals for a slipstream, grab crates for mango boosts, shields, peel traps and homing coconuts.<br>
+    Mouse: hold and move to steer, click to use an item. &nbsp;·&nbsp; ESC pauses.
+  </div>
+</div>
+
+<div id="garageScreen" class="screen">
+  <h2 class="screentitle">GARAGE</h2>
+  <p class="screensub">Pick one of 8 karts — stats change how it drives. Paint it your colour.</p>
+  <div id="kartgrid"></div>
+  <div id="circuitstrip"></div>
+  <div class="btnrow">
+    <button class="menubtn" id="btnGarageRace">RACE THIS KART</button>
+    <button class="menubtn alt" id="btnGarageBack">BACK</button>
+  </div>
+</div>
+
+<div id="trackScreen" class="screen">
+  <h2 class="screentitle">CIRCUITS</h2>
+  <p class="screensub">Six hand-built circuits: bridges, a tunnel, rain, night torches and two shortcuts.</p>
+  <div id="trackgrid"></div>
+  <div class="btnrow">
+    <button class="menubtn" id="btnTrackRace">RACE HERE</button>
+    <button class="menubtn alt" id="btnTrackBack">BACK</button>
+  </div>
+</div>
+
+<div id="resultsScreen" class="screen">
+  <div id="podiumlabel">PODIUM</div>
+  <div class="panel" style="padding: 12px 16px;"><table class="results" id="resulttable"></table></div>
+  <div class="btnrow">
+    <button class="menubtn" id="btnNext">CONTINUE</button>
+    <button class="menubtn alt" id="btnResultsTitle">TITLE</button>
+  </div>
+</div>
+
+<div id="standingsScreen" class="screen">
+  <h2 class="screentitle">CHAMPIONSHIP STANDINGS</h2>
+  <p class="screensub" id="standingsub">After race 1 of 6 · points 25-18-15-12-10-8-6-4-2-1</p>
+  <div class="panel" style="padding: 12px 16px;"><table class="results" id="standingtable"></table></div>
+  <div class="btnrow">
+    <button class="menubtn" id="btnStandingsNext">NEXT RACE</button>
+    <button class="menubtn alt" id="btnStandingsTitle">TITLE</button>
+  </div>
+</div>
+
+<div id="statusline">Tropic Kart Clash · loading…</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
